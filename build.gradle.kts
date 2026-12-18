@@ -13,9 +13,9 @@ plugins {
 
 
 group = "dev.frankheijden.insights"
-version = "6.23.1"
+version = "6.24.0"
 val dependencyDir = "$group.dependencies"
-val targetMinecraftVersions = listOf("26.3")
+val targetMinecraftVersions = listOf("26.4")
 
 subprojects {
     apply(plugin = "java")
