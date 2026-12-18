@@ -13,7 +13,7 @@ plugins {
 
 
 group = "dev.frankheijden.insights"
-version = "6.23.0"
+version = "6.23.1"
 val dependencyDir = "$group.dependencies"
 val targetMinecraftVersions = listOf("26.3")
 

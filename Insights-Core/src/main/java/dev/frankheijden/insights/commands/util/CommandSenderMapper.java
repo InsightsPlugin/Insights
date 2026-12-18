@@ -5,6 +5,8 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.MessageComponentSerializer;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.ComponentLike;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
@@ -74,6 +76,21 @@ public class CommandSenderMapper implements SenderMapper<CommandSourceStack, Com
             @Override
             public CommandSourceStack withExecutor(Entity e) {
                 return CommandSenderMapper.this.reverse(sender).withExecutor(e);
+            }
+
+            @Override
+            public void sendReply(ComponentLike message) {
+                sender.sendMessage(message);
+            }
+
+            @Override
+            public void sendSuccess(ComponentLike message, boolean allowInformingAdmins) {
+                sender.sendMessage(message);
+            }
+
+            @Override
+            public void sendFailure(ComponentLike message) {
+                sender.sendMessage(Component.text().color(NamedTextColor.RED).append(message));
             }
         };
     }
