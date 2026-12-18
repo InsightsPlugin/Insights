@@ -206,9 +206,9 @@ public class InsightsNMSImpl extends InsightsNMS {
             ListTag posList = nbt.getList("Pos").orElseThrow();
             entityConsumer.accept(new ChunkEntity(
                     EntityType.fromName(entityTypeName),
-                    Mth.floor(Mth.clamp(posList.getDouble(0).orElseThrow(), -3E7D, 3E7D)),
-                    Mth.floor(Mth.clamp(posList.getDouble(1).orElseThrow(), -2E7D, 2E7D)),
-                    Mth.floor(Mth.clamp(posList.getDouble(2).orElseThrow(), -3E7D, 3E7D))
+                    Mth.floor(Math.clamp(posList.getDouble(0).orElseThrow(), -3E7D, 3E7D)),
+                    Mth.floor(Math.clamp(posList.getDouble(1).orElseThrow(), -2E7D, 2E7D)),
+                    Mth.floor(Math.clamp(posList.getDouble(2).orElseThrow(), -3E7D, 3E7D))
             ));
         }
 
