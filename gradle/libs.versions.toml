@@ -1,7 +1,7 @@
 [versions]
 # libraries
 semver = "0.10.2"
-minecraft = "26.3.build.+"
+minecraft = "26.4.build.+"
 bStats = "3.0.0"
 assertj = "3.23.1"
 mockito = "4.11.0"
