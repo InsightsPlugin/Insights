@@ -26,6 +26,7 @@ import org.bukkit.event.hanging.HangingBreakByEntityEvent;
 import org.bukkit.event.hanging.HangingBreakEvent;
 import org.bukkit.event.hanging.HangingPlaceEvent;
 import org.bukkit.projectiles.ProjectileSource;
+import org.jetbrains.annotations.Nullable;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Optional;
@@ -39,7 +40,8 @@ public class EntityListener extends InsightsListener {
             EntityType.END_CRYSTAL,
             EntityType.ITEM_FRAME,
             EntityType.GLOW_ITEM_FRAME,
-            EntityType.PAINTING
+            EntityType.PAINTING,
+            EntityType.CUSHION
     );
 
     private final Set<UUID> removedEntities;
@@ -82,7 +84,7 @@ public class EntityListener extends InsightsListener {
     }
 
     /**
-     * Handles the EntityPlaceEvent for Armor Stands and End Crystals.
+     * Handles the EntityPlaceEvent for Armor Stands, End Crystals and Cushions.
      */
     @AllowPriorityOverride
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
@@ -93,7 +95,7 @@ public class EntityListener extends InsightsListener {
     }
 
     /**
-     * Monitors the EntityPlaceEvent for Armor Stands and End Crystals.
+     * Monitors the EntityPlaceEvent for Armor Stands, End Crystals and Cushions.
      * This event does not limit, it only monitors results from the event.
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -193,6 +195,25 @@ public class EntityListener extends InsightsListener {
 
         // Update the cache if it was not removed by a player
         handleModification(location, entityType, -delta);
+    }
+
+    /**
+     * Handles a limited entity being broken, optionally by another entity.
+     */
+    protected void handleEntityBreak(Entity entity, @Nullable Entity remover) {
+        EntityType entityType = entity.getType();
+        if (!LIMITED_ENTITIES.contains(entityType)) return;
+        removedEntities.add(entity.getUniqueId());
+
+        Location location = entity.getLocation();
+        int delta = 1;
+
+        Optional<Player> player = remover == null ? Optional.empty() : getPlayer(remover);
+        if (player.isPresent()) {
+            handleRemoval(player.get(), location, ScanObject.of(entityType), delta);
+        } else {
+            handleModification(location, entityType, -delta);
+        }
     }
 
     /**
