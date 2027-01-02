@@ -47,8 +47,12 @@ import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
+import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.annotations.AnnotationParser;
+import org.incendo.cloud.brigadier.BrigadierManagerHolder;
+import org.incendo.cloud.bukkit.CloudBukkitCapabilities;
 import org.incendo.cloud.execution.ExecutionCoordinator;
+import org.incendo.cloud.paper.LegacyPaperCommandManager;
 import org.incendo.cloud.paper.PaperCommandManager;
 import java.io.File;
 import java.io.IOException;
@@ -248,9 +252,7 @@ public class Insights extends InsightsPlugin {
     }
 
     private void loadCommands() {
-        var commandManager = PaperCommandManager.builder(new CommandSenderMapper())
-                .executionCoordinator(ExecutionCoordinator.asyncCoordinator())
-                .buildOnEnable(this);
+        CommandManager<CommandSender> commandManager = createCommandManager();
 
         // Register parsers
         var parserRegistry = commandManager.parserRegistry();
@@ -275,8 +277,10 @@ public class Insights extends InsightsPlugin {
                 WorldParser::new
         );
 
-        if (commandManager.hasBrigadierManager()) {
-            commandManager.brigadierManager().registerMapping(
+        if (commandManager instanceof BrigadierManagerHolder<?, ?> brigadierHolder && brigadierHolder.hasBrigadierManager()) {
+            @SuppressWarnings("unchecked")
+            var brigadierManager = ((BrigadierManagerHolder<CommandSender, ?>) brigadierHolder).brigadierManager();
+            brigadierManager.registerMapping(
                     new TypeToken<ScanObjectArrayParser<CommandSender>>() {},
                     builder -> {
                         builder.to(_ -> StringArgumentType.greedyString());
@@ -297,6 +301,33 @@ public class Insights extends InsightsPlugin {
         annotationParser.parse(new CommandScanHistory(this));
         annotationParser.parse(new CommandTeleportChunk(this));
         annotationParser.parse(new CommandCancelScan(this));
+    }
+
+    private CommandManager<CommandSender> createCommandManager() {
+        if (hasArgumentTypeInfos()) {
+            return PaperCommandManager.builder(new CommandSenderMapper())
+                    .executionCoordinator(ExecutionCoordinator.asyncCoordinator())
+                    .buildOnEnable(this);
+        }
+
+        // Minecraft 26.4 removed net.minecraft.commands.synchronization.ArgumentTypeInfos, which
+        // cloud-paper 2.0.1 needs for its Brigadier mappings. Use the legacy Bukkit command manager
+        // on those servers until cloud supports 26.4 (Incendo/cloud-minecraft#175).
+        getLogger().warning("Native Brigadier commands are not available on this server version, using the legacy command manager.");
+        var commandManager = LegacyPaperCommandManager.createNative(this, ExecutionCoordinator.asyncCoordinator());
+        if (commandManager.hasCapability(CloudBukkitCapabilities.ASYNCHRONOUS_COMPLETION)) {
+            commandManager.registerAsynchronousCompletions();
+        }
+        return commandManager;
+    }
+
+    private static boolean hasArgumentTypeInfos() {
+        try {
+            Class.forName("net.minecraft.commands.synchronization.ArgumentTypeInfos", false, Insights.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException ex) {
+            return false;
+        }
     }
 
     @Override
